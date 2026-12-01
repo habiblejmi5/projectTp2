@@ -1,39 +1,49 @@
-import { useContext, useRef, useState } from "react";
+import { useContext, useState } from "react";
 import StudentCard from "../components/studentCard.jsx";
 import StudentForm from "../components/studentform.jsx";
 import { StudentContext } from "../context/StudentContext.jsx";
 import "./Etudiants.css";
 
 function Etudiants() {
-  const { etudiants, setEtudiants } = useContext(StudentContext);
-  const nextStudentId = useRef(
-    Math.max(0, ...etudiants.map((etudiant) => etudiant.id)) + 1
-  );
+  const {
+    etudiants,
+    loading,
+    error,
+    ajouterEtudiant,
+    modifierEtudiant,
+    supprimerEtudiant,
+  } = useContext(StudentContext);
   const [etudiantAModifier, setEtudiantAModifier] = useState(null);
   const [filiereFiltree, setFiliereFiltree] = useState("Tous");
   const [recherche, setRecherche] = useState("");
 
-  function ajouterEtudiant(nouvelEtudiant) {
-    setEtudiants((anciensEtudiants) => [
-      ...anciensEtudiants,
-      { ...nouvelEtudiant, id: nextStudentId.current++ },
-    ]);
+  async function handleAjouter(nouvelEtudiant) {
+    try {
+      await ajouterEtudiant(nouvelEtudiant);
+    } catch (err) {
+      console.error("Erreur lors de l'ajout de l'étudiant", err);
+    }
   }
 
-  function supprimerEtudiant(idAExclure) {
-    setEtudiants((etudiantsActuels) =>
-      etudiantsActuels.filter((etudiant) => etudiant.id !== idAExclure)
-    );
+  async function handleSupprimer(id) {
+    try {
+      await supprimerEtudiant(id);
+    } catch (err) {
+      console.error("Erreur lors de la suppression de l'étudiant", err);
+    }
   }
 
-  function modifierEtudiant(etudiantModifie) {
-    setEtudiants((etudiantsActuels) =>
-      etudiantsActuels.map((etudiant) =>
-        etudiant.id === etudiantModifie.id ? etudiantModifie : etudiant
-      )
-    );
-    setEtudiantAModifier(null);
+  async function handleModifier(etudiantModifie) {
+    try {
+      await modifierEtudiant(etudiantModifie.id, etudiantModifie);
+      setEtudiantAModifier(null);
+    } catch (err) {
+      console.error("Erreur lors de la modification de l'étudiant", err);
+    }
   }
+
+  if (loading) return <p>Chargement des étudiants...</p>;
+  if (error) return <p>Erreur: {error}</p>;
 
   const termeRecherche = recherche.trim().toLocaleLowerCase();
   const etudiantsFiltres = etudiants.filter((etudiant) => {
@@ -79,8 +89,8 @@ function Etudiants() {
       <StudentForm
         key={etudiantAModifier ? etudiantAModifier.id : "nouveau"}
         etudiantAModifier={etudiantAModifier}
-        onAjouterEtudiant={ajouterEtudiant}
-        onModifierEtudiant={modifierEtudiant}
+        onAjouterEtudiant={handleAjouter}
+        onModifierEtudiant={handleModifier}
       />
 
       <main>
@@ -89,7 +99,7 @@ function Etudiants() {
             <StudentCard
               key={etudiant.id}
               {...etudiant}
-              supprimer={() => supprimerEtudiant(etudiant.id)}
+              supprimer={() => handleSupprimer(etudiant.id)}
               modifier={() => setEtudiantAModifier(etudiant)}
             />
           ))
